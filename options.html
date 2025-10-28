@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>插件设置</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>⚙️ 插件设置</h1>
+        <p class="subtitle">配置 AI API 和系统提示词</p>
+      </header>
+
+      <div class="section">
+        <h2>🤖 OpenAI API 配置</h2>
+        <div class="form-group">
+          <label for="apiEndpoint">API 端点</label>
+          <input
+            type="text"
+            id="apiEndpoint"
+            placeholder="https://api.openai.com/v1/chat/completions"
+          />
+          <span class="hint">支持 OpenAI 兼容的 API 端点</span>
+        </div>
+
+        <div class="form-group">
+          <label for="apiToken">API Token</label>
+          <input type="password" id="apiToken" placeholder="sk-..." />
+          <span class="hint">你的 API 密钥</span>
+        </div>
+
+        <div class="form-group">
+          <label for="modelName">模型名称</label>
+          <input type="text" id="modelName" placeholder="gpt-4o-mini" />
+          <span class="hint"
+            >例如：gpt-4o-mini, gpt-4, claude-3-5-sonnet-20241022 等</span
+          >
+        </div>
+
+        <button id="saveApiConfig" class="btn btn-primary">
+          💾 保存 API 配置
+        </button>
+        <span id="apiSaveStatus" class="save-status"></span>
+      </div>
+
+      <div class="section">
+        <h2>📝 系统提示词管理</h2>
+        <p class="hint">管理你的系统提示词模板，在侧边栏中可以快速选择使用</p>
+
+        <div class="prompts-list" id="promptsList">
+          <!-- 提示词列表将动态生成 -->
+        </div>
+
+        <div class="add-prompt-section">
+          <h3>➕ 添加新提示词</h3>
+          <div class="form-group">
+            <label for="newPromptName">提示词名称</label>
+            <input
+              type="text"
+              id="newPromptName"
+              placeholder="例如：翻译成中文"
+            />
+          </div>
+          <div class="form-group">
+            <label for="newPromptContent">提示词内容</label>
+            <textarea
+              id="newPromptContent"
+              rows="4"
+              placeholder="输入提示词内容..."
+            ></textarea>
+          </div>
+          <button id="addPrompt" class="btn btn-success">➕ 添加提示词</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>⌨️ 快捷键设置</h2>
+        <p class="hint">点击下方按钮可以自定义快捷键，避免与网页快捷键冲突</p>
+        <div class="shortcut-display" id="currentShortcut">
+          <span class="shortcut-label">当前快捷键：</span>
+          <span class="shortcut-value" id="shortcutValue">加载中...</span>
+        </div>
+        <button id="openShortcuts" class="btn btn-primary">
+          🔧 配置快捷键
+        </button>
+      </div>
+
+      <div class="section">
+        <h2>🔓 解除复制限制</h2>
+        <p class="hint">自动移除网页上的复制限制，让你可以自由复制任何内容</p>
+        <div class="form-group">
+          <label class="toggle-label">
+            <input type="checkbox" id="enableUnlockCopy" checked />
+            <span>启用解除复制限制功能</span>
+          </label>
+        </div>
+        <div
+          class="info-box"
+          style="background: #fff3cd; border-left-color: #ffc107"
+        >
+          <p style="margin: 0; font-size: 13px; color: #856404">
+            ⚠️ 此功能会自动移除以下限制：
+          </p>
+          <ul style="margin: 8px 0 0 20px; font-size: 13px; color: #856404">
+            <li>user-select: none 样式</li>
+            <li>禁止复制的事件监听器</li>
+            <li>禁止右键菜单</li>
+            <li>unselectable 属性</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>ℹ️ 使用说明</h2>
+        <ul class="info-list">
+          <li>在网页上复制文本会自动捕获</li>
+          <li>按快捷键触发 AI 分析（可在上方自定义配置）</li>
+          <li>AI 会使用最近一次复制的内容和选中的系统提示词</li>
+          <li>所有提示词会自动添加 Markdown 格式要求</li>
+          <li>如果网页禁用了快捷键，可以重新配置一个不冲突的组合</li>
+        </ul>
+      </div>
+    </div>
+
+    <script src="options.js"></script>
+  </body>
+</html>

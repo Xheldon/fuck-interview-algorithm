@@ -1,0 +1,50 @@
+{
+    "manifest_version": 3,
+    "name": "AI Copy Assistant",
+    "version": "1.0.0",
+    "description": "复制文本，按快捷键获取 AI 分析，支持自定义提示词",
+    "permissions": [
+        "sidePanel",
+        "activeTab",
+        "scripting",
+        "storage"
+    ],
+    "host_permissions": [
+        "<all_urls>"
+    ],
+    "background": {
+        "service_worker": "background.js"
+    },
+    "action": {
+        "default_title": "打开 AI 助手侧边栏"
+    },
+    "side_panel": {
+        "default_path": "sidepanel.html"
+    },
+    "options_page": "options.html",
+    "commands": {
+        "trigger-ai-analysis": {
+            "suggested_key": {
+                "default": "Ctrl+Shift+K",
+                "mac": "Command+Shift+K"
+            },
+            "description": "触发 AI 分析"
+        }
+    },
+    "content_scripts": [
+        {
+            "matches": [
+                "<all_urls>"
+            ],
+            "js": [
+                "content.js"
+            ],
+            "run_at": "document_start"
+        }
+    ],
+    "icons": {
+        "16": "icon.png",
+        "48": "icon.png",
+        "128": "icon.png"
+    }
+}
