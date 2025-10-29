@@ -285,9 +285,17 @@ kbd {
   font-weight: 600;
   color: #555;
   margin-right: 8px;
+  display: inline-block;
+  vertical-align: top;
 }
 
 .shortcut-value {
+  display: inline-block;
+  vertical-align: top;
+  max-width: calc(100% - 100px);
+}
+
+.shortcut-value code {
   font-family: monospace;
   background: white;
   padding: 4px 12px;
@@ -295,6 +303,7 @@ kbd {
   border: 1px solid #ddd;
   color: #667eea;
   font-weight: 600;
+  display: inline-block;
 }
 
 .shortcut-value.not-set {

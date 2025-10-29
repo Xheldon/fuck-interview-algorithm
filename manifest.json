@@ -23,10 +23,16 @@
     },
     "options_page": "options.html",
     "commands": {
+        "_execute_action": {
+            "suggested_key": {
+                "default": "Ctrl+Shift+0",
+                "mac": "Command+Shift+0"
+            }
+        },
         "trigger-ai-analysis": {
             "suggested_key": {
-                "default": "Ctrl+Shift+K",
-                "mac": "Command+Shift+K"
+                "default": "Ctrl+Shift+1",
+                "mac": "Command+Shift+1"
             },
             "description": "触发 AI 分析"
         }

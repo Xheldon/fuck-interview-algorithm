@@ -6,14 +6,16 @@
 
 - ✅ 监听网页上的复制（copy）事件，自动提取纯文本
 - ✅ 过滤 HTML 标签和富文本格式，只保留纯文本内容
-- ✅ 通过快捷键（Ctrl/Cmd + Shift + K）触发 AI 分析
+- ✅ 快捷键打开侧边栏（Ctrl/Cmd + Shift + 0）
+- ✅ 快捷键触发 AI 分析（Ctrl/Cmd + Shift + 1）
 - ✅ 使用最近一次复制的内容进行 AI 请求
 - ✅ 支持自定义系统提示词，可添加/删除
 - ✅ 内置两个默认提示词（JavaScript 算法题解答、翻译成中文）
 - ✅ 在侧边栏（Side Panel）中显示 AI 响应
-- ✅ Markdown 格式渲染，支持代码高亮
+- ✅ Markdown 格式渲染，支持代码高亮和数学公式（KaTeX）
 - ✅ 支持 OpenAI 兼容的 API（OpenAI、Claude、本地模型等）
 - ✅ 完整的设置页面，配置 API 和管理提示词
+- ✅ 解除网页复制限制功能
 
 ## 📁 文件结构
 
@@ -42,7 +44,7 @@
 
 2. **触发 AI 分析**
 
-   - 用户按下快捷键（Ctrl/Cmd + Shift + K）
+   - 用户按下快捷键（Ctrl/Cmd + Shift + 1）
    - Background 使用最近一次复制的内容
    - 结合用户选择的系统提示词
    - 发起 OpenAI API 请求
@@ -59,6 +61,17 @@
 3. 开启右上角的"开发者模式"
 4. 点击"加载已解压的扩展程序"
 5. 选择本项目文件夹
+
+### 🎹 快捷键说明
+
+插件默认使用以下快捷键（安装后自动注册）：
+
+- **打开侧边栏**：`Cmd+Shift+0`（Mac）或 `Ctrl+Shift+0`（Windows/Linux）
+- **触发 AI 分析**：`Cmd+Shift+1`（Mac）或 `Ctrl+Shift+1`（Windows/Linux）
+
+**如果快捷键不生效**，可能与其他扩展冲突，请访问 `chrome://extensions/shortcuts` 自定义快捷键。
+
+💡 **提示**：也可以在插件设置页面点击"配置快捷键"按钮快速跳转
 
 ## ⚙️ 配置说明
 
@@ -107,9 +120,21 @@
 
 ## 🎯 使用方法
 
+### 🎹 快捷键
+
+| 功能         | Windows/Linux  | Mac           |
+| ------------ | -------------- | ------------- |
+| 打开侧边栏   | `Ctrl+Shift+0` | `Cmd+Shift+0` |
+| 触发 AI 分析 | `Ctrl+Shift+1` | `Cmd+Shift+1` |
+
+💡 **提示**：快捷键会自动注册。如需自定义，访问 `chrome://extensions/shortcuts`
+
+### 操作步骤
+
 1. **打开侧边栏**
 
-   - 点击浏览器工具栏中的插件图标
+   - 按 `Ctrl+Shift+0`（Mac: `Cmd+Shift+0`）
+   - 或点击浏览器工具栏中的插件图标
 
 2. **复制文本**
 
@@ -119,13 +144,14 @@
 
 3. **触发 AI 分析**
 
-   - 按下 `Ctrl + Shift + K`（Mac: `Cmd + Shift + K`）
+   - 按下 `Ctrl+Shift+1`（Mac: `Cmd+Shift+1`）
    - 插件会显示"正在请求 AI 分析..."
    - AI 响应会以 Markdown 格式显示在复制内容下方
 
 4. **查看结果**
    - AI 响应支持 Markdown 渲染
    - 代码块有语法高亮
+   - 支持数学公式渲染（KaTeX）
    - 可以选择和复制响应内容
 
 ## 🎨 特色功能
@@ -187,7 +213,7 @@
    - 只保留最近一次复制的内容
 
 4. **快捷键**
-   - 默认快捷键：Ctrl/Cmd + Shift + K
+   - 默认快捷键：Ctrl/Cmd + Shift + 1
    - 可以在 `content.js` 中修改
    - 确保快捷键不与其他插件冲突
 
@@ -198,7 +224,7 @@
 在 `content.js` 中找到以下代码：
 
 ```javascript
-if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key === 'K') {
+if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key === '1') {
   // 修改 event.key 的值来改变快捷键
 }
 ```
@@ -241,6 +267,14 @@ A: 请确保：
 2. 已复制过至少一次内容
 3. 在侧边栏中选择了系统提示词
 4. 检查浏览器控制台是否有错误信息
+
+**Q: 出现 "Extension context invalidated" 错误？**
+A: 这是因为扩展被重新加载或更新了。解决方法：
+
+1. **刷新当前网页** - 最简单的方法
+2. 如果是开发模式，每次修改代码后都需要刷新使用插件的网页
+3. Chrome 会在一段时间后回收不活跃的 Service Worker，这是正常现象
+4. 插件会每 30 秒检查一次连接状态，如果断开会在控制台提示
 
 **Q: API 请求失败怎么办？**
 A: 请检查：

@@ -30,9 +30,24 @@ function getPlainText() {
   return text;
 }
 
+// 检查扩展上下文是否有效
+function isExtensionContextValid() {
+  try {
+    return chrome.runtime && chrome.runtime.id;
+  } catch (e) {
+    return false;
+  }
+}
+
 // 发送复制事件到 background
 function sendCopyEvent(text) {
   if (!text) return;
+
+  // 检查扩展上下文是否有效
+  if (!isExtensionContextValid()) {
+    // console.log('扩展上下文已失效，可能需要刷新页面');
+    return;
+  }
 
   chrome.runtime
     .sendMessage({
@@ -44,7 +59,15 @@ function sendCopyEvent(text) {
       },
     })
     .catch((err) => {
-      console.log('发送消息失败:', err);
+      // 检查是否是上下文失效错误
+      if (
+        err.message &&
+        err.message.includes('Extension context invalidated')
+      ) {
+        // console.log('扩展已重新加载，请刷新页面以恢复功能');
+      } else {
+        // console.log('发送消息失败:', err.message);
+      }
     });
 }
 
@@ -203,7 +226,8 @@ function injectUnlockStyles() {
 // 移除所有阻止复制的事件监听器
 function removeBlockingEventListeners() {
   // 阻止默认的 copy/cut/selectstart 事件被拦截
-  const events = ['copy', 'cut', 'selectstart', 'contextmenu', 'dragstart'];
+  // 注意：不拦截 contextmenu，避免破坏网页自定义右键菜单功能
+  const events = ['copy', 'cut', 'selectstart', 'dragstart'];
 
   events.forEach((eventName) => {
     document.addEventListener(
@@ -218,13 +242,7 @@ function removeBlockingEventListeners() {
 
   // 移除 body 上的事件处理器
   if (document.body) {
-    [
-      'oncopy',
-      'oncut',
-      'onselectstart',
-      'oncontextmenu',
-      'ondragstart',
-    ].forEach((handler) => {
+    ['oncopy', 'oncut', 'onselectstart', 'ondragstart'].forEach((handler) => {
       if (document.body[handler]) {
         document.body[handler] = null;
       }
@@ -241,17 +259,15 @@ function unlockElement(element) {
     element.removeAttribute('unselectable');
   }
 
-  // 移除事件处理器属性
-  ['oncopy', 'oncut', 'onselectstart', 'oncontextmenu', 'ondragstart'].forEach(
-    (attr) => {
-      if (element.hasAttribute(attr)) {
-        element.removeAttribute(attr);
-      }
-      if (element[attr]) {
-        element[attr] = null;
-      }
+  // 移除事件处理器属性（不包括 oncontextmenu，避免破坏自定义右键菜单）
+  ['oncopy', 'oncut', 'onselectstart', 'ondragstart'].forEach((attr) => {
+    if (element.hasAttribute(attr)) {
+      element.removeAttribute(attr);
     }
-  );
+    if (element[attr]) {
+      element[attr] = null;
+    }
+  });
 
   // 移除内联样式中的 user-select
   if (element.style) {
@@ -307,12 +323,7 @@ function observeAndUnlock() {
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: [
-      'unselectable',
-      'oncopy',
-      'onselectstart',
-      'oncontextmenu',
-    ],
+    attributeFilter: ['unselectable', 'oncopy', 'onselectstart'],
   });
 
   return observer;
@@ -320,7 +331,7 @@ function observeAndUnlock() {
 
 // 执行解锁操作
 async function performUnlock() {
-  console.log('🔓 开始解除复制限制...');
+  // console.log('🔓 开始解除复制限制...');
 
   // 1. 注入覆盖样式
   injectUnlockStyles();
@@ -334,7 +345,7 @@ async function performUnlock() {
   // 4. 监听新元素
   observeAndUnlock();
 
-  console.log('✅ 复制限制已解除');
+  // console.log('✅ 复制限制已解除');
 }
 
 // 检查是否启用解锁功能
@@ -351,10 +362,10 @@ async function init() {
   // 开始观察新的 Shadow DOM
   observeShadowRoots();
 
-  console.log('Content script 已加载 - 多重复制事件监听已启用');
-  console.log('- 捕获阶段监听');
-  console.log('- 键盘快捷键监听');
-  console.log('- Shadow DOM 监听');
+  // console.log('Content script 已加载 - 多重复制事件监听已启用');
+  // console.log('- 捕获阶段监听');
+  // console.log('- 键盘快捷键监听');
+  // console.log('- Shadow DOM 监听');
 
   // 检查是否启用解锁功能
   const unlockEnabled = await checkUnlockSetting();
@@ -388,12 +399,24 @@ if (document.readyState === 'loading') {
   init();
 }
 
+// 监听扩展上下文失效（页面长时间打开后扩展重新加载）
+if (typeof chrome !== 'undefined' && chrome.runtime) {
+  // 定期检查连接状态
+  setInterval(() => {
+    if (!isExtensionContextValid()) {
+      // console.log('AI Copy Assistant: 扩展连接已断开，请刷新页面以恢复功能');
+      // 可以选择在页面上显示一个提示
+      // showReconnectNotification();
+    }
+  }, 30000); // 每30秒检查一次
+}
+
 // 针对特定网站的优化
 const hostname = window.location.hostname;
 
 // Notion 特殊处理
 if (hostname.includes('notion.so') || hostname.includes('notion.site')) {
-  console.log('检测到 Notion，启用增强监听');
+  // console.log('检测到 Notion，启用增强监听');
   // Notion 使用 contenteditable，额外监听
   setInterval(() => {
     const editable = document.querySelector('[contenteditable="true"]');
@@ -415,7 +438,7 @@ if (hostname.includes('notion.so') || hostname.includes('notion.site')) {
 
 // VSCode Web 特殊处理
 if (hostname.includes('vscode.dev') || hostname.includes('github.dev')) {
-  console.log('检测到 VSCode Web，启用增强监听');
+  // console.log('检测到 VSCode Web，启用增强监听');
   // VSCode Web 使用 Monaco Editor
   setInterval(() => {
     const monaco = document.querySelector('.monaco-editor');
@@ -441,7 +464,7 @@ if (
   hostname.includes('jsfiddle.net') ||
   hostname.includes('codesandbox.io')
 ) {
-  console.log('检测到在线代码编辑器，启用增强监听');
+  // console.log('检测到在线代码编辑器，启用增强监听');
   setInterval(() => {
     const editors = document.querySelectorAll(
       '.CodeMirror, .ace_editor, [class*="editor"]'

@@ -10,7 +10,7 @@ chrome.action.onClicked.addListener((tab) => {
 
 // 监听快捷键命令
 chrome.commands.onCommand.addListener((command) => {
-  console.log('收到快捷键命令:', command);
+  // console.log('收到快捷键命令:', command);
 
   if (command === 'trigger-ai-analysis') {
     // 触发 AI 分析
@@ -20,7 +20,7 @@ chrome.commands.onCommand.addListener((command) => {
 
 // 监听来自 content script 和 sidepanel 的消息
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  console.log('收到消息:', message);
+  // console.log('收到消息:', message);
 
   if (message.type === 'COPY_EVENT') {
     // 保存最近一次复制的内容
@@ -195,8 +195,28 @@ async function handleAIRequest(eventData) {
 // 广播消息到所有侧边栏实例
 function broadcastToSidePanel(message) {
   chrome.runtime.sendMessage(message).catch((err) => {
-    console.log('侧边栏可能未打开:', err);
+    // console.log('侧边栏可能未打开:', err);
   });
 }
 
 console.log('Background service worker 已启动');
+
+// 监听 service worker 的生命周期
+self.addEventListener('install', (event) => {
+  // console.log('Service Worker: 安装中...');
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  // console.log('Service Worker: 激活中...');
+  event.waitUntil(clients.claim());
+});
+
+// 定期保持 service worker 活跃（可选，用于调试）
+// 注意：不建议在生产环境中使用，因为会消耗资源
+if (typeof setInterval !== 'undefined') {
+  // 每 20 秒记录一次，表示 service worker 仍然活跃
+  setInterval(() => {
+    // console.log('Service Worker: 仍在运行');
+  }, 20000);
+}

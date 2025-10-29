@@ -65,17 +65,79 @@ async function loadSettings() {
 async function loadCurrentShortcut() {
   try {
     const commands = await chrome.commands.getAll();
-    const triggerCommand = commands.find(
+
+    // 调试：打印所有命令
+    console.log('所有快捷键命令:', commands);
+
+    // 检测操作系统
+    const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+
+    // 查找两个命令
+    const executeActionCommand = commands.find(
+      (cmd) => cmd.name === '_execute_action'
+    );
+    const triggerAICommand = commands.find(
       (cmd) => cmd.name === 'trigger-ai-analysis'
     );
 
+    console.log('激活扩展命令:', executeActionCommand);
+    console.log('触发AI命令:', triggerAICommand);
+
     const shortcutValueEl = document.getElementById('shortcutValue');
 
-    if (triggerCommand && triggerCommand.shortcut) {
-      shortcutValueEl.textContent = triggerCommand.shortcut;
+    // 默认快捷键
+    const defaultOpenShortcut = isMac ? 'Cmd+Shift+0' : 'Ctrl+Shift+0';
+    const defaultTriggerShortcut = isMac ? 'Cmd+Shift+1' : 'Ctrl+Shift+1';
+
+    // 检查快捷键是否已设置
+    const hasOpenShortcut =
+      executeActionCommand?.shortcut &&
+      executeActionCommand.shortcut.trim() !== '';
+    const hasTriggerShortcut =
+      triggerAICommand?.shortcut && triggerAICommand.shortcut.trim() !== '';
+
+    // 显示快捷键状态
+    if (hasOpenShortcut && hasTriggerShortcut) {
+      // 两个都已设置
+      shortcutValueEl.innerHTML = `
+        <div style="line-height: 1.8;">
+          <div style="margin-bottom: 6px;">
+            <strong>打开侧边栏：</strong> <code style="background: #e8f5e9; padding: 4px 8px; border-radius: 3px; color: #2e7d32; font-weight: 600;">${executeActionCommand.shortcut}</code>
+          </div>
+          <div>
+            <strong>触发 AI 分析：</strong> <code style="background: #e8f5e9; padding: 4px 8px; border-radius: 3px; color: #2e7d32; font-weight: 600;">${triggerAICommand.shortcut}</code>
+          </div>
+        </div>
+      `;
       shortcutValueEl.classList.remove('not-set');
     } else {
-      shortcutValueEl.textContent = '未设置（使用默认：Ctrl+Shift+K）';
+      // 至少有一个未设置
+      shortcutValueEl.innerHTML = `
+        <div style="padding: 12px; background: #fff3cd; border-radius: 6px; border-left: 4px solid #ffc107; margin-top: -12px; margin-left: -15px; margin-right: -15px; margin-bottom: -12px;">
+          <div style="margin-bottom: 8px; color: #856404;">
+            ⚠️ <strong>快捷键尚未激活</strong>
+          </div>
+          <div style="font-size: 13px; color: #856404; margin-bottom: 12px;">
+            建议设置以下快捷键：
+          </div>
+          <div style="font-size: 13px; margin-bottom: 6px;">
+            <strong>打开侧边栏：</strong> <code style="background: white; padding: 2px 6px; border-radius: 3px;">${defaultOpenShortcut}</code>
+            ${
+              hasOpenShortcut
+                ? ' <span style="color: #2e7d32;">✓ 已设置</span>'
+                : ' <span style="color: #d32f2f;">✗ 未设置</span>'
+            }
+          </div>
+          <div style="font-size: 13px;">
+            <strong>触发 AI 分析：</strong> <code style="background: white; padding: 2px 6px; border-radius: 3px;">${defaultTriggerShortcut}</code>
+            ${
+              hasTriggerShortcut
+                ? ' <span style="color: #2e7d32;">✓ 已设置</span>'
+                : ' <span style="color: #d32f2f;">✗ 未设置</span>'
+            }
+          </div>
+        </div>
+      `;
       shortcutValueEl.classList.add('not-set');
     }
   } catch (error) {
