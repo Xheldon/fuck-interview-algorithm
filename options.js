@@ -30,6 +30,10 @@ async function loadSettings() {
     'apiEndpoint',
     'apiToken',
     'modelName',
+    'temperature',
+    'enableStream',
+    'copyFontSize',
+    'aiFontSize',
     'prompts',
     'enableUnlockCopy',
   ]);
@@ -40,6 +44,16 @@ async function loadSettings() {
   document.getElementById('apiToken').value = settings.apiToken || '';
   document.getElementById('modelName').value =
     settings.modelName || 'gpt-4o-mini';
+  document.getElementById('temperature').value =
+    settings.temperature !== undefined ? settings.temperature : 0.3;
+  document.getElementById('enableStream').checked =
+    settings.enableStream || false; // 默认关闭
+
+  // 加载样式设置
+  document.getElementById('copyFontSize').value =
+    settings.copyFontSize || 10; // 默认 10px
+  document.getElementById('aiFontSize').value =
+    settings.aiFontSize || 10; // 默认 10px
 
   // 加载解除复制限制设置
   document.getElementById('enableUnlockCopy').checked =
@@ -197,16 +211,30 @@ function setupEventListeners() {
       const apiEndpoint = document.getElementById('apiEndpoint').value.trim();
       const apiToken = document.getElementById('apiToken').value.trim();
       const modelName = document.getElementById('modelName').value.trim();
+      const temperatureValue = document.getElementById('temperature').value.trim();
+      const enableStream = document.getElementById('enableStream').checked;
 
       if (!apiEndpoint || !apiToken || !modelName) {
-        showStatus('apiSaveStatus', '请填写所有字段', 'error');
+        showStatus('apiSaveStatus', '请填写所有必填字段', 'error');
         return;
+      }
+
+      // 验证温度参数
+      let temperature = 0.3; // 默认值
+      if (temperatureValue !== '') {
+        temperature = parseFloat(temperatureValue);
+        if (isNaN(temperature) || temperature < 0 || temperature > 2) {
+          showStatus('apiSaveStatus', '温度参数必须在 0-2 之间', 'error');
+          return;
+        }
       }
 
       await chrome.storage.sync.set({
         apiEndpoint,
         apiToken,
         modelName,
+        temperature,
+        enableStream,
       });
 
       showStatus('apiSaveStatus', '✓ 保存成功', 'success');
@@ -222,6 +250,40 @@ function setupEventListeners() {
       setTimeout(async () => {
         await loadCurrentShortcut();
       }, 3000);
+    });
+
+  // 保存样式设置
+  document
+    .getElementById('saveStyleConfig')
+    .addEventListener('click', async () => {
+      const copyFontSizeValue = document.getElementById('copyFontSize').value.trim();
+      const aiFontSizeValue = document.getElementById('aiFontSize').value.trim();
+
+      // 验证字号范围
+      let copyFontSize = 10; // 默认值
+      if (copyFontSizeValue !== '') {
+        copyFontSize = parseInt(copyFontSizeValue);
+        if (isNaN(copyFontSize) || copyFontSize < 8 || copyFontSize > 20) {
+          showStatus('styleSaveStatus', '复制内容字号必须在 8-20 之间', 'error');
+          return;
+        }
+      }
+
+      let aiFontSize = 10; // 默认值
+      if (aiFontSizeValue !== '') {
+        aiFontSize = parseInt(aiFontSizeValue);
+        if (isNaN(aiFontSize) || aiFontSize < 8 || aiFontSize > 20) {
+          showStatus('styleSaveStatus', 'AI 回答字号必须在 8-20 之间', 'error');
+          return;
+        }
+      }
+
+      await chrome.storage.sync.set({
+        copyFontSize,
+        aiFontSize,
+      });
+
+      showStatus('styleSaveStatus', '✓ 保存成功', 'success');
     });
 
   // 解除复制限制开关
@@ -275,6 +337,28 @@ function setupEventListeners() {
     // 重新渲染列表
     renderPromptsList(prompts);
   });
+
+  // 导出配置
+  document.getElementById('exportConfig').addEventListener('click', async () => {
+    await exportConfiguration();
+  });
+
+  // 导入配置
+  document.getElementById('importConfig').addEventListener('click', () => {
+    document.getElementById('importFileInput').click();
+  });
+
+  // 处理文件选择
+  document
+    .getElementById('importFileInput')
+    .addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        await importConfiguration(file);
+        // 重置文件输入，允许重复选择同一文件
+        e.target.value = '';
+      }
+    });
 }
 
 // 删除提示词
@@ -341,4 +425,179 @@ function escapeHtml(text) {
   const div = document.createElement('div');
   div.textContent = text;
   return div.innerHTML;
+}
+
+// 导出配置
+async function exportConfiguration() {
+  try {
+    // 获取所有配置项（包括未来可能添加的配置）
+    const allSettings = await chrome.storage.sync.get(null);
+
+    // 创建配置对象，包含元数据
+    const configData = {
+      version: '1.0',
+      exportDate: new Date().toISOString(),
+      settings: allSettings,
+    };
+
+    // 转换为 JSON 字符串
+    const jsonString = JSON.stringify(configData, null, 2);
+
+    // 创建 Blob 对象
+    const blob = new Blob([jsonString], { type: 'application/json' });
+
+    // 创建下载链接
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+
+    // 生成文件名：ai-assistant-config-YYYYMMDD-HHMMSS.json
+    const now = new Date();
+    const dateStr = now
+      .toISOString()
+      .replace(/[:.]/g, '-')
+      .replace('T', '-')
+      .slice(0, 19);
+    a.download = `ai-assistant-config-${dateStr}.json`;
+
+    // 触发下载
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+
+    // 释放 URL 对象
+    URL.revokeObjectURL(url);
+
+    showStatus('importExportStatus', '✓ 配置导出成功', 'success');
+  } catch (error) {
+    console.error('导出配置失败:', error);
+    showStatus('importExportStatus', '✗ 导出失败: ' + error.message, 'error');
+  }
+}
+
+// 导入配置
+async function importConfiguration(file) {
+  try {
+    // 读取文件内容
+    const fileContent = await file.text();
+
+    // 解析 JSON
+    let configData;
+    try {
+      configData = JSON.parse(fileContent);
+    } catch (parseError) {
+      throw new Error('无效的 JSON 文件格式');
+    }
+
+    // 验证配置数据结构
+    if (!configData.settings || typeof configData.settings !== 'object') {
+      throw new Error('配置文件格式不正确');
+    }
+
+    // 显示确认对话框
+    const confirmMessage = `确定要导入配置吗？\n\n这将覆盖以下设置：\n${getSettingsSummary(
+      configData.settings
+    )}\n\n导出日期：${
+      configData.exportDate
+        ? new Date(configData.exportDate).toLocaleString('zh-CN')
+        : '未知'
+    }\n版本：${configData.version || '未知'}`;
+
+    if (!confirm(confirmMessage)) {
+      showStatus('importExportStatus', '已取消导入', 'error');
+      return;
+    }
+
+    // 导入配置到 Chrome 存储
+    await chrome.storage.sync.set(configData.settings);
+
+    // 重新加载页面以显示新配置
+    await loadSettings();
+
+    showStatus('importExportStatus', '✓ 配置导入成功', 'success');
+
+    // 3秒后刷新页面，确保所有设置都已更新
+    setTimeout(() => {
+      location.reload();
+    }, 1500);
+  } catch (error) {
+    console.error('导入配置失败:', error);
+    showStatus('importExportStatus', '✗ 导入失败: ' + error.message, 'error');
+  }
+}
+
+// 生成配置摘要
+function getSettingsSummary(settings) {
+  const summary = [];
+
+  if (settings.apiEndpoint) {
+    summary.push(`• API 端点: ${settings.apiEndpoint}`);
+  }
+
+  if (settings.apiToken) {
+    const maskedToken =
+      settings.apiToken.substring(0, 7) + '...' + settings.apiToken.slice(-4);
+    summary.push(`• API Token: ${maskedToken}`);
+  }
+
+  if (settings.modelName) {
+    summary.push(`• 模型: ${settings.modelName}`);
+  }
+
+  if (settings.temperature !== undefined) {
+    summary.push(`• 温度参数: ${settings.temperature}`);
+  }
+
+  if (settings.enableStream !== undefined) {
+    summary.push(
+      `• 流式输出: ${settings.enableStream ? '启用' : '禁用'}`
+    );
+  }
+
+  if (settings.copyFontSize !== undefined) {
+    summary.push(`• 复制内容字号: ${settings.copyFontSize}px`);
+  }
+
+  if (settings.aiFontSize !== undefined) {
+    summary.push(`• AI 回答字号: ${settings.aiFontSize}px`);
+  }
+
+  if (settings.prompts && Array.isArray(settings.prompts)) {
+    summary.push(`• 提示词: ${settings.prompts.length} 个`);
+  }
+
+  if (settings.enableUnlockCopy !== undefined) {
+    summary.push(
+      `• 解除复制限制: ${settings.enableUnlockCopy ? '启用' : '禁用'}`
+    );
+  }
+
+  if (settings.autoMode !== undefined) {
+    summary.push(
+      `• 自动模式: ${settings.autoMode ? '启用' : '禁用'}`
+    );
+  }
+
+  // 显示其他所有配置项（未来可能添加的）
+  const knownKeys = [
+    'apiEndpoint',
+    'apiToken',
+    'modelName',
+    'temperature',
+    'enableStream',
+    'copyFontSize',
+    'aiFontSize',
+    'prompts',
+    'enableUnlockCopy',
+    'autoMode',
+    'selectedPromptId',
+  ];
+  const otherKeys = Object.keys(settings).filter(
+    (key) => !knownKeys.includes(key)
+  );
+  if (otherKeys.length > 0) {
+    summary.push(`• 其他配置项: ${otherKeys.length} 个`);
+  }
+
+  return summary.length > 0 ? summary.join('\n') : '• 无配置数据';
 }

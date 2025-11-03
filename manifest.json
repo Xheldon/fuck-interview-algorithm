@@ -1,8 +1,8 @@
 {
     "manifest_version": 3,
-    "name": "AI Copy Assistant",
-    "version": "1.0.0",
-    "description": "复制文本，按快捷键获取 AI 分析，支持自定义提示词",
+    "name": "AI Now!",
+    "version": "1.0",
+    "description": "复制文本，AI 即刻分析。支持自动模式、流式输出、自定义提示词，配置云端同步",
     "permissions": [
         "sidePanel",
         "activeTab",
@@ -16,7 +16,7 @@
         "service_worker": "background.js"
     },
     "action": {
-        "default_title": "打开 AI 助手侧边栏"
+        "default_title": "AI Now! - 打开侧边栏"
     },
     "side_panel": {
         "default_path": "sidepanel.html"

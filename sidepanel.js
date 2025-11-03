@@ -3,6 +3,8 @@
 const contentArea = document.getElementById('content-area');
 const promptSelect = document.getElementById('promptSelect');
 const openSettingsBtn = document.getElementById('openSettings');
+const autoModeCheckbox = document.getElementById('autoMode');
+const emptyHint = document.getElementById('emptyHint');
 
 // 默认提示词
 const DEFAULT_PROMPTS = [
@@ -24,6 +26,8 @@ const DEFAULT_PROMPTS = [
 // 初始化
 document.addEventListener('DOMContentLoaded', async () => {
   await loadPrompts();
+  await loadAutoMode();
+  await loadFontSizes();
   setupEventListeners();
 
   // 请求最近一次复制的内容
@@ -77,6 +81,75 @@ async function loadPrompts() {
   }
 }
 
+// 加载自动模式状态
+async function loadAutoMode() {
+  const settings = await chrome.storage.sync.get(['autoMode']);
+  const isAutoMode = settings.autoMode || false;
+  autoModeCheckbox.checked = isAutoMode;
+  updateEmptyHint(isAutoMode);
+}
+
+// 更新空状态提示文字
+function updateEmptyHint(isAutoMode) {
+  if (emptyHint) {
+    emptyHint.textContent = isAutoMode
+      ? '复制文本后自动触发 AI 分析'
+      : '复制文本后按快捷键触发 AI';
+  }
+}
+
+// 加载字号设置
+async function loadFontSizes() {
+  const settings = await chrome.storage.sync.get(['copyFontSize', 'aiFontSize']);
+  const copyFontSize = settings.copyFontSize || 10;
+  const aiFontSize = settings.aiFontSize || 10;
+  
+  // 应用字号设置
+  applyFontSizes(copyFontSize, aiFontSize);
+}
+
+// 应用字号设置
+function applyFontSizes(copyFontSize, aiFontSize) {
+  // 创建或更新 style 标签
+  let styleTag = document.getElementById('custom-font-sizes');
+  if (!styleTag) {
+    styleTag = document.createElement('style');
+    styleTag.id = 'custom-font-sizes';
+    document.head.appendChild(styleTag);
+  }
+  
+  styleTag.textContent = `
+    .copy-content {
+      font-size: ${copyFontSize}px !important;
+    }
+    .ai-content,
+    .ai-content p,
+    .ai-content li,
+    .ai-content blockquote,
+    .ai-content a {
+      font-size: ${aiFontSize}px !important;
+    }
+    .ai-content code {
+      font-size: ${Math.max(aiFontSize - 1, 8)}px !important;
+    }
+    .ai-content pre code {
+      font-size: ${Math.max(aiFontSize - 1, 8)}px !important;
+    }
+    .ai-content h1 {
+      font-size: ${aiFontSize + 2}px !important;
+    }
+    .ai-content h2 {
+      font-size: ${aiFontSize + 1}px !important;
+    }
+    .ai-content h3 {
+      font-size: ${aiFontSize}px !important;
+    }
+    .ai-content table {
+      font-size: ${Math.max(aiFontSize - 1, 8)}px !important;
+    }
+  `;
+}
+
 // 设置事件监听器
 function setupEventListeners() {
   // 提示词选择变化
@@ -89,10 +162,31 @@ function setupEventListeners() {
     chrome.runtime.openOptionsPage();
   });
 
+  // 自动模式开关
+  autoModeCheckbox.addEventListener('change', async (e) => {
+    const isAutoMode = e.target.checked;
+    await chrome.storage.sync.set({ autoMode: isAutoMode });
+    updateEmptyHint(isAutoMode);
+    
+    // 通知 background 自动模式状态变化
+    chrome.runtime.sendMessage({
+      type: 'AUTO_MODE_CHANGED',
+      enabled: isAutoMode,
+    });
+  });
+
   // 监听 storage 变化（当在设置页面修改提示词时）
   chrome.storage.onChanged.addListener((changes, namespace) => {
     if (namespace === 'sync' && changes.prompts) {
       loadPrompts();
+    }
+    if (namespace === 'sync' && changes.autoMode) {
+      autoModeCheckbox.checked = changes.autoMode.newValue || false;
+      updateEmptyHint(changes.autoMode.newValue || false);
+    }
+    if (namespace === 'sync' && (changes.copyFontSize || changes.aiFontSize)) {
+      // 字号设置变化，重新加载
+      loadFontSizes();
     }
   });
 }
@@ -107,6 +201,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     displayLoading();
   } else if (message.type === 'AI_RESPONSE') {
     displayAIResponse(message.data);
+  } else if (message.type === 'AI_STREAM_START') {
+    displayStreamStart(message.data);
+  } else if (message.type === 'AI_STREAM_CHUNK') {
+    displayStreamChunk(message.data);
+  } else if (message.type === 'AI_STREAM_END') {
+    displayStreamEnd(message.data);
   } else if (message.type === 'AI_ERROR') {
     displayError(message.error);
   }
@@ -219,6 +319,90 @@ function displayError(errorMessage) {
   `;
 
   contentArea.appendChild(errorDiv);
+}
+
+// 显示流式输出开始
+function displayStreamStart(data) {
+  // 移除加载状态
+  const loadingState = contentArea.querySelector('.loading-state');
+  if (loadingState) {
+    loadingState.remove();
+  }
+
+  // 移除之前的 AI 响应
+  const oldAI = contentArea.querySelector('.ai-response');
+  if (oldAI) {
+    oldAI.remove();
+  }
+
+  // 创建流式输出容器
+  const aiDiv = document.createElement('div');
+  aiDiv.className = 'ai-response ai-streaming';
+  aiDiv.innerHTML = `
+    <span class="ai-label">🤖 AI 分析结果 <span class="streaming-indicator">●</span></span>
+    <div class="ai-content" id="streamContent"></div>
+  `;
+
+  contentArea.appendChild(aiDiv);
+}
+
+// 显示流式输出数据块
+function displayStreamChunk(data) {
+  const streamContent = document.getElementById('streamContent');
+  if (!streamContent) return;
+
+  // 使用 fullResponse 来渲染完整的 Markdown
+  const htmlContent = marked.parse(data.fullResponse);
+  streamContent.innerHTML = htmlContent;
+
+  // 渲染数学公式
+  if (window.renderMathInElement) {
+    renderMathInElement(streamContent, {
+      delimiters: [
+        { left: '$$', right: '$$', display: true },
+        { left: '$', right: '$', display: false },
+        { left: '\\[', right: '\\]', display: true },
+        { left: '\\(', right: '\\)', display: false },
+      ],
+      throwOnError: false,
+    });
+  }
+
+  // 自动滚动到底部
+  streamContent.scrollTop = streamContent.scrollHeight;
+}
+
+// 显示流式输出结束
+function displayStreamEnd(data) {
+  const aiResponse = contentArea.querySelector('.ai-response');
+  if (aiResponse) {
+    // 移除流式输出标识
+    aiResponse.classList.remove('ai-streaming');
+    const indicator = aiResponse.querySelector('.streaming-indicator');
+    if (indicator) {
+      indicator.remove();
+    }
+  }
+
+  // 最终渲染完整内容
+  const streamContent = document.getElementById('streamContent');
+  if (streamContent) {
+    const htmlContent = marked.parse(data.aiResponse);
+    streamContent.innerHTML = htmlContent;
+
+    // 最终渲染数学公式
+    if (window.renderMathInElement) {
+      renderMathInElement(streamContent, {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '$', right: '$', display: false },
+          { left: '\\[', right: '\\]', display: true },
+          { left: '\\(', right: '\\)', display: false },
+        ],
+        throwOnError: false,
+      });
+    }
+  }
 }
 
 // HTML 转义函数，防止 XSS

@@ -1,0 +1,37 @@
+{
+  "version": "1.0",
+  "exportDate": "2025-11-03T14:30:00.000Z",
+  "settings": {
+    "apiEndpoint": "https://api.openai.com/v1/chat/completions",
+    "apiToken": "sk-your-api-token-here",
+    "modelName": "gpt-4o-mini",
+    "temperature": 0.3,
+    "enableStream": false,
+    "copyFontSize": 10,
+    "aiFontSize": 10,
+    "enableUnlockCopy": true,
+    "autoMode": false,
+    "selectedPromptId": "default-1",
+    "prompts": [
+      {
+        "id": "default-1",
+        "name": "JavaScript 算法题解答",
+        "content": "我会给你一些 js 算法题，你直接给我答案，要求是尽量简单通俗易懂的方式实现，追求效率，不要炫技。始终使用中文作答。",
+        "isDefault": true
+      },
+      {
+        "id": "default-2",
+        "name": "翻译成中文",
+        "content": "请将以下内容翻译成中文，保持原文的格式和语气。",
+        "isDefault": true
+      },
+      {
+        "id": "custom-1730000000000",
+        "name": "代码审查",
+        "content": "请审查以下代码，指出潜在的问题、性能优化建议和最佳实践。",
+        "isDefault": false
+      }
+    ]
+  }
+}
+

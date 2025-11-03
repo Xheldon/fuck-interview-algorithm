@@ -3,15 +3,48 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>插件设置</title>
+    <title>AI Now! - 设置</title>
     <link rel="stylesheet" href="options.css" />
   </head>
   <body>
     <div class="container">
       <header>
-        <h1>⚙️ 插件设置</h1>
+        <h1>⚙️ AI Now! 设置</h1>
         <p class="subtitle">配置 AI API 和系统提示词</p>
       </header>
+
+      <div class="section">
+        <h2>💾 配置导入导出</h2>
+        <p class="hint">备份或迁移你的所有配置（包括 AI 配置、提示词等）</p>
+        
+        <div class="info-box info-box-success">
+          <p class="info-box-title">☁️ 自动云同步</p>
+          <p class="info-box-content">
+            你的配置已通过 Chrome 云端存储自动同步。只要登录同一个 Google 账户，配置会自动在所有设备间同步。
+          </p>
+        </div>
+
+        <div style="display: flex; gap: 12px; margin-bottom: 12px;">
+          <button id="exportConfig" class="btn btn-primary">
+            📤 导出配置
+          </button>
+          <button id="importConfig" class="btn btn-success">
+            📥 导入配置
+          </button>
+        </div>
+        <input type="file" id="importFileInput" accept=".json" style="display: none;" />
+        <span id="importExportStatus" class="save-status"></span>
+
+        <div class="info-box info-box-warning">
+          <p class="info-box-title">💡 使用场景</p>
+          <ul class="info-box-list">
+            <li>备份配置到本地文件</li>
+            <li>在不同浏览器或未登录 Google 账户时迁移配置</li>
+            <li>与他人分享你的提示词配置</li>
+            <li>恢复之前的配置版本</li>
+          </ul>
+        </div>
+      </div>
 
       <div class="section">
         <h2>🤖 OpenAI API 配置</h2>
@@ -36,6 +69,24 @@
           <input type="text" id="modelName" placeholder="gpt-4o-mini" />
           <span class="hint"
             >例如：gpt-4o-mini, gpt-4, claude-3-5-sonnet-20241022 等</span
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="temperature">温度参数 (Temperature)</label>
+          <input type="number" id="temperature" placeholder="0.3" min="0" max="2" step="0.1" />
+          <span class="hint"
+            >控制输出的随机性，范围 0-2。较低的值（如 0.3）使输出更确定，较高的值使输出更随机和创造性</span
+          >
+        </div>
+
+        <div class="form-group">
+          <label class="toggle-label">
+            <input type="checkbox" id="enableStream" />
+            <span>启用流式输出</span>
+          </label>
+          <span class="hint"
+            >开启后 AI 响应会逐字显示（打字机效果），关闭则一次性显示完整内容</span
           >
         </div>
 
@@ -77,20 +128,10 @@
 
       <div class="section">
         <h2>⌨️ 快捷键设置</h2>
-        <div
-          class="info-box"
-          style="
-            background: #e3f2fd;
-            border-left-color: #2196f3;
-            margin-bottom: 16px;
-          "
-        >
-          <p style="margin: 0; font-size: 13px; color: #1565c0">
-            ℹ️ <strong>快捷键说明：</strong>插件默认使用 Cmd/Ctrl+Shift+0
-            打开侧边栏，Shift+1 触发 AI
-          </p>
-          <p style="margin: 8px 0 0 0; font-size: 12px; color: #1976d2">
-            快捷键会自动注册。如需自定义，点击下方按钮
+        <div class="info-box info-box-info">
+          <p class="info-box-title">ℹ️ 快捷键说明</p>
+          <p class="info-box-content">
+            插件默认使用 <code>Cmd/Ctrl+Shift+0</code> 打开侧边栏，<code>Cmd/Ctrl+Shift+1</code> 触发 AI 分析。快捷键会自动注册，如需自定义请点击下方按钮。
           </p>
         </div>
         <div class="shortcut-display" id="currentShortcut">
@@ -103,6 +144,35 @@
       </div>
 
       <div class="section">
+        <h2>🎨 显示样式设置</h2>
+        <p class="hint">自定义侧边栏中复制内容和 AI 回答的字体大小</p>
+        
+        <div class="info-box info-box-info">
+          <p class="info-box-title">💡 提示</p>
+          <p class="info-box-content">
+            修改字号后，需要重新关闭并打开侧边栏才能看到效果
+          </p>
+        </div>
+        
+        <div class="form-group">
+          <label for="copyFontSize">复制内容字号 (px)</label>
+          <input type="number" id="copyFontSize" placeholder="10" min="8" max="20" step="1" />
+          <span class="hint">侧边栏中显示复制内容的字体大小，范围 8-20px，默认 10px</span>
+        </div>
+
+        <div class="form-group">
+          <label for="aiFontSize">AI 回答字号 (px)</label>
+          <input type="number" id="aiFontSize" placeholder="10" min="8" max="20" step="1" />
+          <span class="hint">侧边栏中显示 AI 回答的字体大小，范围 8-20px，默认 10px</span>
+        </div>
+
+        <button id="saveStyleConfig" class="btn btn-primary">
+          💾 保存样式设置
+        </button>
+        <span id="styleSaveStatus" class="save-status"></span>
+      </div>
+
+      <div class="section">
         <h2>🔓 解除复制限制</h2>
         <p class="hint">自动移除网页上的复制限制，让你可以自由复制任何内容</p>
         <div class="form-group">
@@ -111,40 +181,25 @@
             <span>启用解除复制限制功能</span>
           </label>
         </div>
-        <div
-          class="info-box"
-          style="background: #fff3cd; border-left-color: #ffc107"
-        >
-          <p style="margin: 0; font-size: 13px; color: #856404">
-            ⚠️ 此功能会自动移除以下限制：
-          </p>
-          <ul style="margin: 8px 0 0 20px; font-size: 13px; color: #856404">
+        <div class="info-box info-box-warning">
+          <p class="info-box-title">⚠️ 此功能会自动移除以下限制</p>
+          <ul class="info-box-list">
             <li>user-select: none 样式</li>
             <li>禁止复制的事件监听器</li>
             <li>禁止选择文本的限制</li>
             <li>unselectable 属性</li>
           </ul>
-          <p style="margin: 8px 0 0 0; font-size: 12px; color: #856404">
-            💡 提示：不会拦截右键菜单，以保留网页自定义功能
-          </p>
+          <p class="info-box-note">💡 提示：不会拦截右键菜单，以保留网页自定义功能</p>
         </div>
       </div>
 
       <div class="section">
         <h2>ℹ️ 使用说明</h2>
         <ul class="info-list">
-          <li>
-            按 <code>Ctrl+Shift+0</code>（Mac:
-            <code>Cmd+Shift+0</code>）打开侧边栏，或点击扩展图标
-          </li>
-          <li>在网页上复制文本会自动捕获</li>
-          <li>
-            按 <code>Ctrl+Shift+1</code>（Mac: <code>Cmd+Shift+1</code>）触发 AI
-            分析
-          </li>
+          <li>按 <code>Ctrl+Shift+0</code>（Mac: <code>Cmd+Shift+0</code>）打开侧边栏</li>
+          <li>在网页上复制文本会自动捕获到侧边栏</li>
+          <li>按 <code>Ctrl+Shift+1</code>（Mac: <code>Cmd+Shift+1</code>）触发 AI 分析</li>
           <li>AI 会使用最近一次复制的内容和选中的系统提示词</li>
-          <li>所有提示词会自动添加 Markdown 格式要求</li>
-          <li>如果快捷键与其他扩展冲突，可以在上方重新配置</li>
         </ul>
       </div>
     </div>

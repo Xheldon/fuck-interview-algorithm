@@ -22,7 +22,7 @@ body {
 .top-bar {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   padding: 6px 8px;
   background: #f8f9fa;
   border-bottom: 1px solid #e0e0e0;
@@ -58,6 +58,43 @@ body {
   background: #667eea;
   color: white;
   border-color: #667eea;
+}
+
+/* 自动模式切换 */
+.auto-mode-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 3px;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.2s;
+}
+
+.auto-mode-toggle:hover {
+  background: #f8f9fa;
+  border-color: #667eea;
+}
+
+.auto-mode-toggle input[type='checkbox'] {
+  width: 13px;
+  height: 13px;
+  cursor: pointer;
+  accent-color: #667eea;
+  margin: 0;
+}
+
+.auto-mode-toggle .toggle-text {
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.auto-mode-toggle input[type='checkbox']:checked ~ .toggle-text {
+  filter: brightness(0.8);
 }
 
 #content-area {
@@ -404,4 +441,30 @@ body {
 .error-message {
   color: #666;
   font-size: 10px;
+}
+
+/* 流式输出样式 */
+.ai-streaming .streaming-indicator {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: #667eea;
+  border-radius: 50%;
+  margin-left: 4px;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.ai-streaming .ai-content {
+  max-height: none;
+  overflow-y: visible;
 }

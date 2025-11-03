@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AI 助手</title>
+    <title>AI Now!</title>
     <link rel="stylesheet" href="sidepanel.css" />
     <link rel="stylesheet" href="katex.min.css" />
   </head>
@@ -13,13 +13,17 @@
         <select id="promptSelect" class="prompt-select">
           <option value="">加载中...</option>
         </select>
+        <label class="auto-mode-toggle" title="自动模式：复制后自动触发 AI 分析">
+          <input type="checkbox" id="autoMode" />
+          <span class="toggle-text">⚡</span>
+        </label>
         <button id="openSettings" class="btn-settings" title="设置">⚙️</button>
       </div>
 
       <div id="content-area">
         <div class="empty-state">
           <p>等待复制...</p>
-          <p class="hint">复制文本后按快捷键触发 AI</p>
+          <p class="hint" id="emptyHint">复制文本后按快捷键触发 AI</p>
         </div>
       </div>
     </div>

@@ -310,3 +310,95 @@ kbd {
   color: #999;
   font-style: italic;
 }
+
+/* 信息框样式 */
+.info-box {
+  padding: 16px 20px;
+  border-radius: 8px;
+  border-left: 4px solid;
+  margin-bottom: 16px;
+}
+
+.info-box-title {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.info-box-content {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.info-box-note {
+  margin: 8px 0 0 0;
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+.info-box-list {
+  margin: 8px 0 0 20px;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.info-box-list li {
+  margin-bottom: 4px;
+}
+
+/* 成功样式（绿色） */
+.info-box-success {
+  background: #e8f5e9;
+  border-left-color: #4caf50;
+  color: #2e7d32;
+}
+
+.info-box-success .info-box-title {
+  color: #1b5e20;
+}
+
+.info-box-success .info-box-content {
+  color: #388e3c;
+}
+
+/* 警告样式（黄色） */
+.info-box-warning {
+  background: #fff3cd;
+  border-left-color: #ffc107;
+  color: #856404;
+}
+
+.info-box-warning .info-box-title {
+  color: #664d03;
+}
+
+.info-box-warning .info-box-content,
+.info-box-warning .info-box-list {
+  color: #856404;
+}
+
+/* 信息样式（蓝色） */
+.info-box-info {
+  background: #e3f2fd;
+  border-left-color: #2196f3;
+  color: #1565c0;
+}
+
+.info-box-info .info-box-title {
+  color: #0d47a1;
+}
+
+.info-box-info .info-box-content {
+  color: #1976d2;
+}
+
+.info-box code {
+  background: rgba(255, 255, 255, 0.8);
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-family: monospace;
+  font-size: 12px;
+  font-weight: 600;
+}
