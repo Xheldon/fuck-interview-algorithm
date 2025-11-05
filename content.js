@@ -223,24 +223,83 @@ function injectUnlockStyles() {
   return style;
 }
 
+// 检测是否是程序化复制（网站按钮触发的复制，而非用户选择文本后复制）
+function isProgrammaticCopy(event) {
+  // 1. 检查是否有用户实际选中的文本
+  const selection = window.getSelection();
+  const hasUserSelection = selection && selection.toString().trim().length > 0;
+  
+  // 2. 检查目标元素是否是隐藏的 input/textarea（网站常用这种方式实现复制）
+  const target = event.target;
+  if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+    const style = window.getComputedStyle(target);
+    const isHidden = 
+      style.display === 'none' ||
+      style.visibility === 'hidden' ||
+      style.opacity === '0' ||
+      style.position === 'absolute' && (
+        parseInt(style.left) < -9999 || 
+        parseInt(style.top) < -9999
+      ) ||
+      target.offsetWidth === 0 ||
+      target.offsetHeight === 0;
+    
+    // 如果是隐藏的 input/textarea，说明是程序化复制
+    if (isHidden) {
+      return true;
+    }
+  }
+  
+  // 3. 如果没有用户选中的文本，但触发了 copy 事件，也可能是程序化复制
+  // （比如通过 execCommand('copy') 或 clipboard API）
+  if (!hasUserSelection && event.type === 'copy') {
+    return true;
+  }
+  
+  return false;
+}
+
 // 移除所有阻止复制的事件监听器
 function removeBlockingEventListeners() {
-  // 阻止默认的 copy/cut/selectstart 事件被拦截
-  // 注意：不拦截 contextmenu，避免破坏网页自定义右键菜单功能
-  const events = ['copy', 'cut', 'selectstart', 'dragstart'];
-
-  events.forEach((eventName) => {
+  // 对于 selectstart 和 dragstart，阻止网页禁用选择功能
+  ['selectstart', 'dragstart'].forEach((eventName) => {
     document.addEventListener(
       eventName,
       (e) => {
-        // 允许默认行为
-        e.stopPropagation();
+        // 阻止网页禁用文本选择，但不阻止传播
+        // 这样用户可以选择文本，但不影响网页其他功能
+        if (e.defaultPrevented) {
+          // 如果网页试图阻止选择，我们允许它
+          e.stopPropagation();
+        }
       },
-      true // 捕获阶段，优先级最高
+      true // 捕获阶段
     );
   });
 
-  // 移除 body 上的事件处理器
+  // 对于 copy 和 cut 事件，需要智能判断
+  ['copy', 'cut'].forEach((eventName) => {
+    document.addEventListener(
+      eventName,
+      (e) => {
+        // 如果是程序化复制（按钮触发的），不阻止传播
+        // 让网站的复制功能正常工作
+        if (isProgrammaticCopy(e)) {
+          return; // 不干预，让网站处理
+        }
+        
+        // 如果是用户选择文本后的复制，也不需要阻止传播
+        // 只有在网页明确阻止了复制时，才干预
+        if (e.defaultPrevented) {
+          // 网页试图阻止复制，我们阻止这个阻止行为
+          e.stopPropagation();
+        }
+      },
+      true // 捕获阶段
+    );
+  });
+
+  // 移除 body 上的事件处理器（这些是网页用来禁止复制的）
   if (document.body) {
     ['oncopy', 'oncut', 'onselectstart', 'ondragstart'].forEach((handler) => {
       if (document.body[handler]) {

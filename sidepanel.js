@@ -276,11 +276,22 @@ function displayAIResponse(data) {
   const aiDiv = document.createElement('div');
   aiDiv.className = 'ai-response';
   aiDiv.innerHTML = `
-    <span class="ai-label">🤖 AI 分析结果</span>
+    <div class="ai-header">
+      <span class="ai-label">🤖 AI 分析结果</span>
+      <button class="copy-btn" title="复制内容">📋</button>
+    </div>
     <div class="ai-content">${htmlContent}</div>
   `;
 
   contentArea.appendChild(aiDiv);
+
+  // 绑定复制按钮事件
+  const copyBtn = aiDiv.querySelector('.copy-btn');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', () => {
+      copyAIContent(data.aiResponse, copyBtn);
+    });
+  }
 
   // 渲染数学公式
   const aiContent = aiDiv.querySelector('.ai-content');
@@ -339,7 +350,10 @@ function displayStreamStart(data) {
   const aiDiv = document.createElement('div');
   aiDiv.className = 'ai-response ai-streaming';
   aiDiv.innerHTML = `
-    <span class="ai-label">🤖 AI 分析结果 <span class="streaming-indicator">●</span></span>
+    <div class="ai-header">
+      <span class="ai-label">🤖 AI 分析结果 <span class="streaming-indicator">●</span></span>
+      <button class="copy-btn" title="复制内容" style="display: none;">📋</button>
+    </div>
     <div class="ai-content" id="streamContent"></div>
   `;
 
@@ -382,6 +396,15 @@ function displayStreamEnd(data) {
     if (indicator) {
       indicator.remove();
     }
+
+    // 显示复制按钮
+    const copyBtn = aiResponse.querySelector('.copy-btn');
+    if (copyBtn) {
+      copyBtn.style.display = 'block';
+      copyBtn.addEventListener('click', () => {
+        copyAIContent(data.aiResponse, copyBtn);
+      });
+    }
   }
 
   // 最终渲染完整内容
@@ -410,6 +433,36 @@ function escapeHtml(text) {
   const div = document.createElement('div');
   div.textContent = text;
   return div.innerHTML;
+}
+
+// 复制 AI 内容到粘贴板
+async function copyAIContent(text, button) {
+  try {
+    // 使用 Clipboard API 复制
+    await navigator.clipboard.writeText(text);
+    
+    // 修改按钮显示，提供视觉反馈
+    const originalText = button.textContent;
+    button.textContent = '✅';
+    button.style.color = '#4caf50';
+    
+    // 1.5 秒后恢复
+    setTimeout(() => {
+      button.textContent = originalText;
+      button.style.color = '';
+    }, 1500);
+  } catch (err) {
+    console.error('复制失败:', err);
+    
+    // 显示错误反馈
+    button.textContent = '❌';
+    button.style.color = '#f44336';
+    
+    setTimeout(() => {
+      button.textContent = '📋';
+      button.style.color = '';
+    }, 1500);
+  }
 }
 
 console.log('侧边栏脚本已加载');
